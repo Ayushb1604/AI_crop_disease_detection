@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>CropCare - AI Crop Disease Classifier</title>
+
+   <!-- Stylesheets -->
+   <link href="vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+   <link href="css/all.css" rel="stylesheet">
+   <link href="css/prestyle.css" rel="stylesheet">
+   <link href="lib/animate/animate.min.css" rel="stylesheet">
+   <link href="lib/owlcarousel/assets/owl.carousel.min.css" rel="stylesheet">
+   <link href="css/style.css" rel="stylesheet">
+
+   <!-- Fonts & Icons -->
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600&family=Inter:wght@700;800&display=swap" rel="stylesheet">
+   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css" rel="stylesheet">
+   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css" rel="stylesheet">
+
+   <style>
+      body {
+         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+         background-color: #f0f7f4;
+         margin: 0;
+         padding: 0;
+      }
+
+      h1, h2 {
+         color: #2f6e46;
+         text-align: center;
+      }
+
+      #upload-section,
+      #result {
+         margin: 40px auto;
+         padding: 30px;
+         border-radius: 10px;
+         background-color: #ffffff;
+         box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+         max-width: 600px;
+         text-align: center;
+      }
+
+      #upload-section {
+         border: 3px dashed #98c379;
+         margin-top: 100px;
+      }
+
+      label, button {
+         display: block;
+         margin: 20px auto;
+         padding: 10px 20px;
+         background-color: #34a853;
+         color: white;
+         border: none;
+         border-radius: 5px;
+         cursor: pointer;
+         transition: background-color 0.3s ease;
+      }
+
+      label:hover, button:hover {
+         background-color: #2e8b4f;
+      }
+
+      #preview {
+         display: none;
+         margin-top: 20px;
+         max-width: 100%;
+         border: 3px solid rgba(52, 168, 83, 0.5);
+         border-radius: 10px;
+      }
+
+      video, canvas {
+         display: none;
+         margin-top: 20px;
+         width: 100%;
+         border-radius: 10px;
+      }
+   </style>
+</head>
+
+<body>
+   <div id="weather-info" class="weather-info whether">Loading...</div>
+   <div class="container-xxl bg-white p-0">
+
+      <!-- Spinner -->
+      <div id="spinner" class="show bg-white position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
+         <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+            <span class="sr-only">Loading...</span>
+         </div>
+      </div>
+
+      <!-- Navbar -->
+      <div style="background-color: #e0f7f5; padding: 10px 30px; display: flex; align-items: center; justify-content: space-between; font-family: Arial, sans-serif;">
+         <div style="display: flex; align-items: center;">
+            <img src="img/logo_one.png" alt="Logo" style="height: 30px; margin-right: 10px;">
+            <span style="font-size: 22px; font-weight: bold; color: #1abc9c;">Crop Care</span>
+         </div>
+         <div style="display: flex; gap: 25px;">
+            <a href="index.html" style="text-decoration: none; color: #00796b; font-weight: 500;">Home</a>
+            <a href="detection.html" style="text-decoration: none; color: #00796b; font-weight: 500;">Detection</a>
+            <a href="community.html" style="text-decoration: none; color: #00796b; font-weight: 500;">Community</a>
+            <a href="about.html" style="text-decoration: none; color: #00796b; font-weight: 500;">About</a>
+            <a href="market.html" style="text-decoration: none; color: #00796b; font-weight: 500;">Market</a>
+            <a href="goverment.html" style="text-decoration: none; color: #00796b; font-weight: 500;">Schemes</a>
+         </div>
+         <div style="display: flex; align-items: center; gap: 20px;">
+            <div id="google_translate_element"></div>
+            <a href="profile.html" style="padding: 6px 12px; background-color: #1abc9c; color: white; border-radius: 4px; text-decoration: none; font-weight: 500;">Profile</a>
+         </div>
+      </div>
+
+      <!-- Upload Section -->
+      <div id="upload-section">
+         <h1>Upload or Capture Image</h1>
+         <input type="file" id="image-input" accept="image/*">
+         <button id="open-camera">Open Camera</button>
+         <video id="video" autoplay></video>
+         <button id="capture">Capture</button>
+         <canvas id="canvas"></canvas>
+         <img id="preview" alt="Captured Preview">
+         <button id="classify-btn">Classify</button>
+      </div>
+
+      <!-- Result Section -->
+      <div id="result">
+         <h2>Result</h2>
+         <p id="prediction">Predicted Disease: None</p>
+         <p id="recommendation">What should you do?: None</p>
+         <p id="pesticides">Recommended Pesticides: None</p>
+      </div>
+   </div>
+
+   <!-- JavaScript for Classification -->
+   <script>
+      const imageInput = document.getElementById('image-input');
+      const video = document.getElementById('video');
+      const canvas = document.getElementById('canvas');
+      const preview = document.getElementById('preview');
+      const classifyBtn = document.getElementById('classify-btn');
+      let capturedBlob = null;
+
+      imageInput.addEventListener('change', () => {
+         const file = imageInput.files[0];
+         if (file) {
+            const reader = new FileReader();
+            reader.onload = () => {
+               preview.src = reader.result;
+               preview.style.display = 'block';
+               capturedBlob = null;
+            };
+            reader.readAsDataURL(file);
+         }
+      });
+
+      document.getElementById('open-camera').addEventListener('click', async () => {
+         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+         video.srcObject = stream;
+         video.style.display = 'block';
+         canvas.style.display = 'none';
+      });
+
+      document.getElementById('capture').addEventListener('click', () => {
+         canvas.width = video.videoWidth;
+         canvas.height = video.videoHeight;
+         const ctx = canvas.getContext('2d');
+         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+         canvas.style.display = 'block';
+         video.style.display = 'none';
+
+         canvas.toBlob(blob => {
+            capturedBlob = blob;
+            const previewURL = URL.createObjectURL(blob);
+            preview.src = previewURL;
+            preview.style.display = 'block';
+         }, 'image/jpeg');
+      });
+
+      classifyBtn.addEventListener('click', async () => {
+         const formData = new FormData();
+         if (capturedBlob) {
+            formData.append('image', capturedBlob, 'captured.jpg');
+         } else if (imageInput.files[0]) {
+            formData.append('image', imageInput.files[0]);
+         } else {
+            alert('Please upload or capture an image!');
+            return;
+         }
+
+         try {
+            const response = await fetch('http://127.0.0.1:5000/classify', {
+               method: 'POST',
+               body: formData
+            });
+
+            if (!response.ok) throw new Error('Failed to classify image');
+
+            const result = await response.json();
+            document.getElementById('prediction').innerText = `Predicted Disease: ${result.prediction}`;
+            document.getElementById('recommendation').innerText = `What should you do?: ${result.recommendation}`;
+            document.getElementById('pesticides').innerText = `Recommended Pesticides: ${result.pesticides}`;
+         } catch (error) {
+            alert(`Error: ${error.message}`);
+         }
+      });
+   </script>
+
+   <!-- Google Translate -->
+   <script type="text/javascript">
+      function googleTranslateElementInit() {
+         new google.translate.TranslateElement({
+            pageLanguage: 'en',
+            includedLanguages: 'en,mr,hi',
+            layout: google.translate.TranslateElement.InlineLayout.SIMPLE
+         }, 'google_translate_element');
+      }
+
+      function setLanguage() {
+         const languageDropdown = document.querySelector('.goog-te-combo');
+         languageDropdown?.addEventListener('change', function () {
+            localStorage.setItem('selectedLanguage', languageDropdown.value);
+         });
+      }
+
+      function applySavedLanguage() {
+         const selectedLanguage = localStorage.getItem('selectedLanguage');
+         const translateDropdown = document.querySelector('.goog-te-combo');
+         if (selectedLanguage && translateDropdown && selectedLanguage !== 'en') {
+            translateDropdown.value = selectedLanguage;
+            translateDropdown.dispatchEvent(new Event('change'));
+         }
+      }
+
+      window.addEventListener('load', () => {
+         applySavedLanguage();
+         setLanguage();
+      });
+   </script>
+   <script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+   <!-- Weather Script -->
+   <script>
+      document.addEventListener("DOMContentLoaded", function () {
+         const weatherInfo = document.getElementById("weather-info");
+         if (!weatherInfo) return;
+
+         if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(success, error);
+         } else {
+            weatherInfo.innerHTML = "Geolocation not supported.";
+         }
+
+         function success(position) {
+            const latitude = position.coords.latitude;
+            const longitude = position.coords.longitude;
+            const apiKey = "bef9105d91174719bd6131544252703";
+            const apiUrl = `https://api.weatherapi.com/v1/current.json?key=${apiKey}&q=${latitude},${longitude}&aqi=no`;
+
+            fetch(apiUrl)
+               .then(response => response.json())
+               .then(data => {
+                  const temperature = Math.round(data.current.temp_c);
+                  const description = data.current.condition.text;
+                  const icon = data.current.condition.icon;
+                  weatherInfo.innerHTML = `<img src="https:${icon}" style="width: 30px;"> ${temperature}°C, ${description}`;
+               })
+               .catch(() => {
+                  weatherInfo.innerHTML = "Weather data unavailable.";
+               });
+         }
+
+         function error() {
+            weatherInfo.innerHTML = "Location permission denied.";
+         }
+      });
+   </script>
+
+   <!-- JS Dependencies -->
+   <script src="vendor/jquery/jquery.min.js"></script>
+   <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

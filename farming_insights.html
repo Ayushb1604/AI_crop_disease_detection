@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crop Recommendation - CropCareAI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f8f5;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #00B98E;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        label {
+            font-weight: bold;
+            color: #03346E;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0 20px;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+        }
+
+        button {
+            background-color: #FF6922;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+
+        button:hover {
+            background-color: #e75a14;
+        }
+
+        .result {
+            margin-top: 30px;
+            background-color: #e2e2b6;
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .share-buttons {
+            margin-top: 20px;
+        }
+
+        .share-buttons button {
+            background-color: #25D366;
+            margin-top: 10px;
+        }
+
+        .section {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Crop Recommendation</h1>
+        <div id="google_translate_element" class="maulilang"></div>
+        <div class="section">
+            <label>Rainfall (in mm)</label>
+            <input type="number" id="rainfall" placeholder="e.g. 800" />
+
+            <label>Temperature (°C)</label>
+            <input type="number" id="temperature" placeholder="e.g. 27" />
+
+            <label>Humidity (%)</label>
+            <input type="number" id="humidity" placeholder="e.g. 70" />
+
+            <label>Nitrogen level (N)</label>
+            <input type="number" id="nitrogen" placeholder="e.g. 40" />
+
+            <label>Phosphorus level (P)</label>
+            <input type="number" id="phosphorus" placeholder="e.g. 35" />
+
+            <label>Potassium level (K)</label>
+            <input type="number" id="potassium" placeholder="e.g. 30" />
+
+            <button onclick="generateRecommendation()">Generate Report</button>
+        </div>
+
+        <div id="result" class="result" style="display: none;"></div>
+
+        <div class="share-buttons" style="display: none;">
+            <button onclick="downloadPDF()">Download PDF</button>
+            <a id="whatsappShare" target="_blank"><button>Share on WhatsApp</button></a>
+        </div>
+    </div>
+
+    <script>
+        function generateRecommendation() {
+            const rainfall = document.getElementById('rainfall').value;
+            const temp = document.getElementById('temperature').value;
+            const humidity = document.getElementById('humidity').value;
+            const n = document.getElementById('nitrogen').value;
+            const p = document.getElementById('phosphorus').value;
+            const k = document.getElementById('potassium').value;
+
+            if (!rainfall || !temp || !humidity || !n || !p || !k) {
+                alert("Please fill all fields!");
+                return;
+            }
+
+            let crop = "Wheat";
+            if (n < 40 && p < 30) crop = "Pulses";
+            else if (humidity > 70 && temp > 25) crop = "Rice";
+            else if (rainfall > 900) crop = "Sugarcane";
+            else if (n > 50 && k > 40) crop = "Maize";
+
+            let fertilizers = "- Vermicompost\n- Biofertilizers\n- Cow dung compost";
+            let pesticides = "- Neem Oil\n- Garlic-Chili Spray\n- Bacillus thuringiensis";
+            let soilTips = "- Use green manure crops\n- Add crop residues\n- Apply compost regularly";
+
+            const report = `
+🌾 CropCareAI Report 🌾
+
+📊 Conditions:
+- Rainfall: ${rainfall} mm
+- Temperature: ${temp} °C
+- Humidity: ${humidity} %
+- Nitrogen: ${n}
+- Phosphorus: ${p}
+- Potassium: ${k}
+
+✅ Recommended Crop: ${crop}
+
+🌿 Organic Fertilizers:
+${fertilizers}
+
+🐛 Organic Pesticides:
+${pesticides}
+
+🌱 Tips to Improve Soil Fertility:
+${soilTips}
+      `;
+
+            document.getElementById("result").innerText = report;
+            document.getElementById("result").style.display = 'block';
+            document.querySelector(".share-buttons").style.display = 'block';
+
+            const whatsappLink = "https://api.whatsapp.com/send?text=" + encodeURIComponent(report);
+            document.getElementById("whatsappShare").href = whatsappLink;
+        }
+
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(12);
+            const text = document.getElementById("result").innerText;
+            const lines = doc.splitTextToSize(text, 180);
+            doc.text(lines, 15, 20);
+            doc.save("CropCareAI_Report.pdf");
+        }
+    </script>
+
+     <!-- multi lang-->
+     <script type="text/javascript">
+        // Initialize Google Translate with Local Storage Support
+        function googleTranslateElementInit() {
+            new google.translate.TranslateElement({
+                pageLanguage: 'en',
+                includedLanguages: 'en,mr,hi', // Only include English and Marathi
+                layout: google.translate.TranslateElement.InlineLayout.SIMPLE
+            }, 'google_translate_element');
+        }
+
+        // Store the selected language in localStorage
+        function setLanguage() {
+            const languageDropdown = document.querySelector('.goog-te-combo');
+            languageDropdown.addEventListener('change', function () {
+                localStorage.setItem('selectedLanguage', languageDropdown.value);
+            });
+        }
+
+        // Apply the saved language on page load
+        function applySavedLanguage() {
+            const selectedLanguage = localStorage.getItem('selectedLanguage');
+            if (selectedLanguage && selectedLanguage !== 'en') {
+                const translateDropdown = document.querySelector('.goog-te-combo');
+                translateDropdown.value = selectedLanguage;
+                translateDropdown.dispatchEvent(new Event('change'));
+            }
+        }
+
+        // Run the functions after translation element loads
+        window.addEventListener('load', () => {
+            applySavedLanguage();
+            setLanguage();
+        });
+    </script>
+
+    <script type="text/javascript"
+        src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit">
+        </script>
+        
+</body>
+
+</html>
